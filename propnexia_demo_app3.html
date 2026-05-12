@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PropNexia</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060606;--white:#F2F0EB;--acc:#E8FF47;--coral:#FF6B6B;--teal:#00C9A7;
+  --muted:rgba(242,240,235,.5);--border:rgba(242,240,235,.1);--muted3:rgba(242,240,235,.06);
+  --s1:#111113;--s2:#18181c;--s3:#202025;--border2:#333339;
+  --accent:#818cf8;--accent2:#6366f1;--green:#4ade80;--amber:#fbbf24;
+  --font-head:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;--font-mono:'DM Mono',monospace;
+  --r:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);font-family:var(--font-body);color:var(--white)}
+body{overscroll-behavior:none;touch-action:pan-y}
+
+/* ── APP WRAPPER ── */
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+
+/* ── MODE SWITCHER ── */
+#mode-bar{
+  position:fixed;top:12px;left:50%;transform:translateX(-50%);
+  z-index:500;display:flex;align-items:center;gap:4px;
+  background:rgba(6,6,6,.75);backdrop-filter:blur(16px);
+  border:.5px solid var(--border);border-radius:20px;padding:4px;
+}
+.mode-btn{
+  padding:6px 16px;border-radius:16px;font-size:11px;font-weight:700;
+  font-family:var(--font-head);cursor:pointer;border:none;
+  transition:all .2s;letter-spacing:.02em;
+}
+.mode-btn.active{background:var(--acc);color:#060606}
+.mode-btn:not(.active){background:transparent;color:var(--muted)}
+
+/* ── PANE ── */
+.pane{position:absolute;inset:0;transition:opacity .3s,transform .3s}
+.pane.hidden{opacity:0;pointer-events:none;transform:translateY(8px)}
+
+/* ════════════════════════════
+   PANE 1: BUYER FEED
+════════════════════════════ */
+#pane-feed{background:var(--bg)}
+
+#onboarding{position:absolute;inset:0;z-index:500;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+#onboarding.gone{display:none}
+.ob-logo{font-family:var(--font-head);font-weight:800;font-size:28px;letter-spacing:-.03em;margin-bottom:6px}
+.ob-logo em{color:var(--acc);font-style:normal}
+.ob-sub{font-size:13px;color:var(--muted);margin-bottom:36px;text-align:center;line-height:1.5}
+.ob-steps{width:100%;max-width:360px}
+.ob-step{display:none}.ob-step.on{display:block}
+.ob-q{font-family:var(--font-head);font-weight:800;font-size:22px;letter-spacing:-.02em;margin-bottom:6px;line-height:1.2}
+.ob-hint{font-size:12px;color:var(--muted);margin-bottom:18px}
+.ob-opts{display:flex;flex-direction:column;gap:9px}
+.ob-opt{padding:14px 16px;border-radius:14px;font-size:14px;font-weight:500;border:.5px solid var(--border);background:var(--muted3);color:var(--white);cursor:pointer;transition:all .15s;text-align:left;font-family:var(--font-body);display:flex;align-items:center;gap:10px}
+.ob-opt:active,.ob-opt.on{background:rgba(232,255,71,.08);border-color:rgba(232,255,71,.35);color:var(--acc)}
+.ob-opt-icon{font-size:18px;width:28px;text-align:center}
+.ob-next{width:100%;background:var(--acc);color:#060606;border:none;border-radius:14px;padding:15px;font-size:14px;font-weight:700;font-family:var(--font-head);cursor:pointer;margin-top:18px;transition:opacity .15s;display:none}
+.ob-next.show{display:block}
+.ob-prog{display:flex;gap:5px;margin-bottom:28px}
+.ob-dot{width:20px;height:3px;border-radius:2px;background:rgba(242,240,235,.15);transition:background .3s}
+.ob-dot.on{background:var(--acc)}
+
+#feed{position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#feed::-webkit-scrollbar{display:none}
+.card{height:100dvh;width:100%;position:relative;overflow:hidden;display:flex;align-items:flex-end;scroll-snap-align:start;scroll-snap-stop:always}
+.scene{position:absolute;inset:0;overflow:hidden}
+.scene-canvas{position:absolute;inset:-8%;width:116%;height:116%;will-change:transform}
+@keyframes kb1{0%{transform:scale(1) translate(0%,0%)}100%{transform:scale(1.08) translate(-3%,-2%)}}
+@keyframes kb2{0%{transform:scale(1.06) translate(-2%,1%)}100%{transform:scale(1) translate(2%,-1%)}}
+@keyframes kb3{0%{transform:scale(1) translate(2%,-1%)}100%{transform:scale(1.07) translate(-1%,2%)}}
+@keyframes kb4{0%{transform:scale(1.05) translate(1%,2%)}100%{transform:scale(1) translate(-2%,-1%)}}
+@keyframes kb5{0%{transform:scale(1) translate(-1%,2%)}100%{transform:scale(1.08) translate(2%,-2%)}}
+.light-leak{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse 60% 40% at 80% 20%,rgba(255,255,255,.04) 0%,transparent 70%)}
+.grain{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:.04;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:128px;animation:gm .12s steps(1) infinite}
+@keyframes gm{0%{transform:translate(0,0)}25%{transform:translate(-2%,1%)}50%{transform:translate(1%,-2%)}75%{transform:translate(-1%,2%)}100%{transform:translate(2%,-1%)}}
+.vignette{position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse 90% 90% at 50% 50%,transparent 40%,rgba(0,0,0,.6) 100%)}
+.grad{position:absolute;inset:0;z-index:5;pointer-events:none;background:linear-gradient(to top,rgba(6,6,6,.98) 0%,rgba(6,6,6,.7) 20%,rgba(6,6,6,.2) 44%,transparent 70%)}
+.grad-top{position:absolute;top:0;left:0;right:0;height:140px;z-index:5;pointer-events:none;background:linear-gradient(180deg,rgba(6,6,6,.85) 0%,transparent 100%)}
+.particles{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.p{position:absolute;border-radius:50%;animation:float linear infinite;will-change:transform,opacity}
+@keyframes float{0%{transform:translateY(100vh) translateX(0px);opacity:0}10%{opacity:1}90%{opacity:.4}100%{transform:translateY(-10vh) translateX(var(--dx));opacity:0}}
+.s1 .scene-canvas{background:linear-gradient(160deg,#050d20 0%,#0a1e45 30%,#0d2d6b 55%,#1040a0 75%,#0a2255 100%);animation:kb1 18s ease-in-out infinite alternate}
+.s2 .scene-canvas{background:linear-gradient(155deg,#020d04 0%,#062212 30%,#0a3a1c 55%,#0f5228 75%,#063018 100%);animation:kb2 22s ease-in-out infinite alternate}
+.s3 .scene-canvas{background:linear-gradient(165deg,#120306 0%,#2a0808 30%,#4a0e0c 55%,#6e1812 75%,#3a0c0a 100%);animation:kb3 20s ease-in-out infinite alternate}
+.s4 .scene-canvas{background:linear-gradient(158deg,#08041a 0%,#140830 30%,#260f5a 55%,#3a1882 75%,#1c0c40 100%);animation:kb4 24s ease-in-out infinite alternate}
+.s5 .scene-canvas{background:linear-gradient(162deg,#020c0e 0%,#052528 30%,#094040 55%,#0e5c5c 75%,#063030 100%);animation:kb5 19s ease-in-out infinite alternate}
+
+.topnav{position:fixed;top:0;left:0;right:0;z-index:100;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;transition:transform .3s ease}
+.topnav.hidden{transform:translateY(-100%)}
+.logo-feed{font-family:var(--font-head);font-weight:800;font-size:18px;letter-spacing:-.03em}
+.logo-feed em{color:var(--acc);font-style:normal}
+.tnav-r{display:flex;gap:6px}
+.ibtn{width:36px;height:36px;border-radius:50%;background:rgba(6,6,6,.55);border:.5px solid var(--border);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;transition:background .15s}
+.ibtn:active{background:rgba(242,240,235,.15)}
+.ibtn.accent{background:rgba(232,255,71,.15);border-color:rgba(232,255,71,.3)}
+.badge-dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--acc);border:1.5px solid var(--bg);display:none}
+.badge-dot.show{display:block}
+
+.match-bar{position:absolute;top:56px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:6px;white-space:nowrap;background:rgba(6,6,6,.55);border:.5px solid rgba(242,240,235,.15);backdrop-filter:blur(14px);border-radius:20px;padding:5px 12px;font-size:10px;color:var(--muted)}
+.match-pct{font-family:var(--font-head);font-weight:800;font-size:13px;color:var(--acc)}
+.match-fill{display:flex;gap:2px;margin-left:2px}
+.mf{width:5px;height:5px;border-radius:50%;background:rgba(242,240,235,.15)}
+.mf.on{background:var(--acc)}
+.live{position:absolute;top:56px;left:14px;z-index:20;display:flex;align-items:center;gap:5px;background:rgba(6,6,6,.55);border:.5px solid var(--border);backdrop-filter:blur(14px);border-radius:20px;padding:4px 10px 4px 8px;font-size:10px;color:var(--muted)}
+.ldot{width:6px;height:6px;border-radius:50%;background:#ff4040;animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+.inmob-chip{position:absolute;top:56px;right:14px;z-index:20;background:rgba(6,6,6,.55);border:.5px solid var(--border);backdrop-filter:blur(14px);border-radius:20px;padding:4px 10px;font-size:10px;color:rgba(242,240,235,.6)}
+
+.acts{position:absolute;right:12px;bottom:120px;z-index:20;display:flex;flex-direction:column;gap:18px;align-items:center}
+.act{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.aicon{width:48px;height:48px;border-radius:50%;background:rgba(6,6,6,.5);border:.5px solid rgba(242,240,235,.2);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;font-size:19px;transition:transform .15s,background .15s}
+.aicon:active{transform:scale(.88)}
+.aicon.saved{background:rgba(232,255,71,.15);border-color:rgba(232,255,71,.4)}
+.aicon.hearted{background:rgba(255,60,60,.18);border-color:rgba(255,80,80,.4)}
+.albl{font-size:10px;color:var(--muted);font-family:var(--font-head);font-weight:700}
+
+.swipe-btns{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);z-index:20;display:flex;gap:20px;align-items:center}
+.sw-btn{width:56px;height:56px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:22px;transition:transform .15s;-webkit-appearance:none}
+.sw-btn:active{transform:scale(.88)}
+.sw-nope{background:rgba(255,107,107,.15);border:.5px solid rgba(255,107,107,.3)}
+.sw-info{background:rgba(242,240,235,.1);border:.5px solid rgba(242,240,235,.2);font-size:16px}
+.sw-like{background:rgba(0,201,167,.15);border:.5px solid rgba(0,201,167,.3)}
+
+.content{position:relative;z-index:20;width:100%;padding:0 14px 90px}
+.dots{display:flex;gap:3px;margin-bottom:10px}
+.dot{width:4px;height:4px;border-radius:50%;background:rgba(242,240,235,.18);transition:all .3s}
+.dot.on{width:14px;border-radius:2px;background:var(--acc)}
+.ztag{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);background:rgba(232,255,71,.1);border:.5px solid rgba(232,255,71,.2);padding:3px 10px;border-radius:20px;margin-bottom:7px}
+.price{font-family:var(--font-head);font-weight:800;font-size:clamp(28px,8vw,40px);line-height:1;letter-spacing:-.03em;text-shadow:0 2px 20px rgba(0,0,0,.5);margin-bottom:4px}
+.pname{font-size:13px;color:rgba(242,240,235,.6);margin-bottom:8px;line-height:1.4;font-weight:300}
+.specs{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.spec{font-size:11px;color:rgba(242,240,235,.4)}
+.pbar{height:2px;background:rgba(242,240,235,.08);border-radius:1px;margin-bottom:10px;overflow:hidden}
+.pfill{height:2px;background:var(--acc);border-radius:1px;width:0%}
+@keyframes grow{from{width:0%}to{width:100%}}
+
+/* Shortlist / Barrio views inside feed pane */
+.feed-view{display:none;position:absolute;inset:0;flex-direction:column;background:var(--bg);z-index:50;overflow-y:auto}
+.feed-view.on{display:flex}
+.feed-view::-webkit-scrollbar{display:none}
+.vhdr{padding:70px 16px 18px;display:flex;align-items:flex-start;justify-content:space-between}
+.vtitle{font-family:var(--font-head);font-weight:800;font-size:26px;letter-spacing:-.03em;margin-bottom:4px}
+.vsub{font-size:12px;color:var(--muted);line-height:1.5}
+.vsub em{color:var(--acc);font-style:normal}
+.vback{width:36px;height:36px;border-radius:50%;background:var(--muted3);border:.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;flex-shrink:0;margin-top:2px}
+.sl-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:50px 30px;text-align:center;gap:12px}
+.sl-empty-icon{font-size:44px;opacity:.25}
+.sl-empty-t{font-family:var(--font-head);font-weight:700;font-size:18px;color:var(--muted)}
+.sl-empty-s{font-size:12px;color:rgba(242,240,235,.3);line-height:1.7}
+.sl-list{padding:0 14px;display:flex;flex-direction:column;gap:10px}
+.slc{background:var(--muted3);border:.5px solid var(--border);border-radius:18px;padding:12px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:background .15s}
+.slthumb{width:62px;height:62px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:24px}
+.slinfo{flex:1;min-width:0}
+.slprice{font-family:var(--font-head);font-weight:700;font-size:15px;margin-bottom:2px}
+.slname{font-size:11px;color:var(--muted);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slzona{font-size:10px;color:var(--acc);letter-spacing:.05em;text-transform:uppercase;margin-top:3px}
+.slmatch{font-size:11px;font-weight:700;font-family:var(--font-head);padding:3px 8px;border-radius:8px;flex-shrink:0;background:rgba(232,255,71,.1);border:.5px solid rgba(232,255,71,.2);color:var(--acc)}
+.slrm{width:28px;height:28px;border-radius:50%;background:rgba(255,107,107,.1);border:.5px solid rgba(255,107,107,.2);display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer;flex-shrink:0}
+.compare-box{margin:12px 14px 0;background:rgba(232,255,71,.04);border:.5px solid rgba(232,255,71,.15);border-radius:18px;padding:16px;display:none}
+.compare-box.on{display:block}
+.cbt{font-family:var(--font-head);font-weight:700;font-size:13px;margin-bottom:3px}
+.cbs{font-size:11px;color:var(--muted);margin-bottom:12px;line-height:1.5}
+.cbrow{display:flex;align-items:flex-start;gap:8px;font-size:12px;margin-bottom:8px}
+.cbh{color:var(--acc);font-weight:600}
+.zone-pills{display:flex;gap:7px;padding:0 14px 16px;overflow-x:auto;scrollbar-width:none}
+.zone-pills::-webkit-scrollbar{display:none}
+.zpill{white-space:nowrap;font-size:11px;font-weight:500;padding:7px 14px;border-radius:20px;cursor:pointer;flex-shrink:0;border:.5px solid var(--border);background:var(--muted3);color:var(--muted);transition:all .15s}
+.zpill.on{background:rgba(0,201,167,.1);border-color:rgba(0,201,167,.3);color:var(--teal)}
+.barrio-list{padding:0 14px;display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
+.bc{background:var(--muted3);border:.5px solid var(--border);border-radius:18px;overflow:hidden;cursor:pointer;transition:opacity .15s}
+.bc:active{opacity:.75}
+.bcthumb{height:140px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.bcthumb-bg{position:absolute;inset:0}
+.bc-emoji{font-size:48px;position:relative;z-index:2}
+.bc-play{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(6,6,6,.25)}
+.pc{width:44px;height:44px;border-radius:50%;background:rgba(6,6,6,.6);border:.5px solid rgba(242,240,235,.25);display:flex;align-items:center;justify-content:center;font-size:16px}
+.bcdist{position:absolute;top:10px;right:10px;z-index:4;background:rgba(6,6,6,.65);border:.5px solid var(--border);border-radius:10px;padding:3px 8px;font-size:10px;color:var(--muted);backdrop-filter:blur(8px)}
+.bcinfo{padding:12px 14px}
+.bctitle{font-family:var(--font-head);font-weight:700;font-size:13px;margin-bottom:3px}
+.bcsub{font-size:11px;color:var(--muted);line-height:1.4}
+.bctags{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
+.bctag{font-size:10px;padding:3px 7px;border-radius:7px;background:rgba(0,201,167,.08);border:.5px solid rgba(0,201,167,.18);color:var(--teal)}
+
+/* Ficha overlay */
+.overlay{position:fixed;inset:0;z-index:200;background:rgba(6,6,6,.82);backdrop-filter:blur(12px);display:none;align-items:flex-end;justify-content:center}
+.overlay.on{display:flex;animation:fi .2s ease}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+.sheet{width:100%;max-width:480px;background:#0e0e0e;border:.5px solid var(--border);border-radius:24px 24px 0 0;padding:0 0 env(safe-area-inset-bottom,24px);animation:su .3s cubic-bezier(.16,1,.3,1);max-height:92vh;overflow-y:auto}
+.sheet::-webkit-scrollbar{display:none}
+@keyframes su{from{transform:translateY(80px);opacity:0}to{transform:translateY(0);opacity:1}}
+.shandle{width:36px;height:4px;background:rgba(242,240,235,.1);border-radius:2px;margin:14px auto 0}
+.ficha-hero{height:240px;position:relative;overflow:hidden;margin:14px 18px 0;border-radius:16px}
+.ficha-hero-bg{position:absolute;inset:0}
+.ficha-badge{position:absolute;top:12px;left:12px;background:rgba(6,6,6,.65);border:.5px solid var(--border);backdrop-filter:blur(10px);border-radius:10px;padding:4px 10px;font-size:10px;color:var(--acc);font-weight:600;letter-spacing:.05em}
+.ficha-match{position:absolute;top:12px;right:12px;background:rgba(6,6,6,.65);border:.5px solid rgba(232,255,71,.3);backdrop-filter:blur(10px);border-radius:10px;padding:4px 10px;font-size:11px;color:var(--acc);font-family:var(--font-head);font-weight:800}
+.finner{padding:16px 18px 20px}
+.ftitle{font-family:var(--font-head);font-weight:800;font-size:22px;letter-spacing:-.02em;margin-bottom:3px}
+.fzona{font-size:11px;color:var(--acc);text-transform:uppercase;letter-spacing:.07em;margin-bottom:14px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.fgbox{background:var(--muted3);border:.5px solid var(--border);border-radius:12px;padding:10px 12px}
+.fgval{font-family:var(--font-head);font-weight:700;font-size:16px;margin-bottom:2px}
+.fglbl{font-size:10px;color:var(--muted)}
+.fdesc{font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:16px}
+.ftags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.ftag{font-size:11px;padding:4px 10px;border-radius:8px;background:rgba(0,201,167,.08);border:.5px solid rgba(0,201,167,.18);color:var(--teal)}
+.fmap{background:var(--muted3);border:.5px solid var(--border);border-radius:14px;padding:14px;margin-bottom:16px;display:flex;align-items:center;gap:10px;cursor:pointer}
+.fmap-addr{font-size:12px;font-weight:500;margin-bottom:2px}
+.fmap-sub{font-size:11px;color:var(--muted)}
+.fwsp{width:100%;background:#25D366;color:#fff;border:none;border-radius:14px;padding:15px;font-size:14px;font-weight:700;font-family:var(--font-head);cursor:pointer;transition:opacity .15s;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px}
+.fwsp:active{opacity:.85}
+.fclose{width:100%;background:none;border:none;color:var(--muted);font-size:13px;padding:8px;cursor:pointer;font-family:var(--font-body)}
+
+/* ════════════════════════════
+   PANE 2: INMOBILIARIA PANEL
+════════════════════════════ */
+#pane-panel{background:var(--bg);overflow:hidden;display:flex;flex-direction:column}
+.panel-screens{position:relative;flex:1;overflow:hidden}
+.pscreen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;transition:transform .35s cubic-bezier(.4,0,.2,1),opacity .35s;will-change:transform,opacity}
+.pscreen.hidden{transform:translateX(100%);opacity:0;pointer-events:none}
+.pscreen.prev{transform:translateX(-30%);opacity:0;pointer-events:none}
+.pscreen::-webkit-scrollbar{width:3px}
+.pscreen::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* Panel topbar */
+.ptopbar{display:flex;align-items:center;gap:10px;padding:0 18px;height:52px;background:rgba(6,6,6,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);z-index:100;position:relative;flex-shrink:0}
+.ptopbar-back{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--s2);border:1px solid var(--border);cursor:pointer;font-size:14px;transition:all .15s;flex-shrink:0}
+.ptopbar-back:hover{background:var(--s3)}
+.ptopbar-back.hidden{opacity:0;pointer-events:none}
+.plogo{font-family:var(--font-head);font-size:17px;font-weight:800;letter-spacing:-.3px}
+.plogo .dot{color:var(--accent)}
+.ptopbar-title{font-family:var(--font-head);font-size:14px;font-weight:600;flex:1}
+.ptopbar-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--accent2),var(--teal));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;margin-left:auto;flex-shrink:0}
+
+/* Panel home */
+.phome-header{padding:20px 18px 16px;background:linear-gradient(180deg,var(--s1) 0%,transparent 100%)}
+.phome-greeting{font-size:12px;color:var(--muted);margin-bottom:2px}
+.phome-name{font-family:var(--font-head);font-size:22px;font-weight:800;letter-spacing:-.3px}
+.phome-name span{color:var(--accent)}
+.stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:0 18px 16px}
+.stat-card{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:12px 10px;text-align:center;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.stat-card.s-accent::before{background:var(--accent)}
+.stat-card.s-teal::before{background:var(--teal)}
+.stat-card.s-amber::before{background:var(--amber)}
+.stat-num{font-family:var(--font-head);font-size:22px;font-weight:800;line-height:1;margin-bottom:3px}
+.stat-label{font-size:10px;color:var(--muted);font-weight:500}
+.psection-head{display:flex;justify-content:space-between;align-items:center;padding:0 18px;margin-bottom:10px}
+.psection-head h2{font-family:var(--font-head);font-size:14px;font-weight:700}
+.psection-head a{font-size:11px;color:var(--accent);cursor:pointer}
+.ops-list{padding:0 18px;display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.op-card{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:14px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:12px}
+.op-card:active{transform:scale(.98)}
+.op-card:hover{border-color:var(--border2);background:var(--s3)}
+.op-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.op-info{flex:1;min-width:0}
+.op-addr{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+.op-meta{font-size:11px;color:var(--muted);display:flex;gap:6px}
+.op-amount{font-family:var(--font-mono);font-size:12px;font-weight:500;flex-shrink:0}
+.op-chevron{color:var(--muted2,#52525b);font-size:16px;flex-shrink:0}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px}
+.badge-lead{background:rgba(113,113,122,.2);color:var(--muted)}
+.badge-reserva{background:rgba(251,191,36,.15);color:var(--amber)}
+.badge-contrato{background:rgba(129,140,248,.15);color:var(--accent)}
+.badge-cerrado{background:rgba(52,211,153,.15);color:var(--teal)}
+.leads-list{padding:0 18px;display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.lead-card{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:13px 14px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:11px}
+.lead-card:active{transform:scale(.98)}
+.lead-av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.lead-info{flex:1;min-width:0}
+.lead-name{font-size:13px;font-weight:500;margin-bottom:2px}
+.lead-prop{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lead-right{text-align:right;flex-shrink:0}
+.lead-time{font-size:10px;color:#52525b;margin-bottom:4px}
+.new-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:auto}
+
+/* Expediente */
+.exp-hero{padding:16px 18px;background:linear-gradient(180deg,var(--s1) 0%,transparent 100%)}
+.exp-addr{font-family:var(--font-head);font-size:17px;font-weight:800;line-height:1.25;margin-bottom:6px;letter-spacing:-.2px}
+.exp-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.exp-agente{font-size:11px;color:var(--muted)}
+.steps-wrap{padding:0 18px 14px}
+.steps{display:flex;align-items:center;gap:0;background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:14px 12px}
+.step{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;cursor:pointer}
+.step:not(:last-child)::after{content:'';position:absolute;left:65%;top:13px;width:70%;height:1.5px;background:var(--border2);z-index:0}
+.step.done:not(:last-child)::after{background:var(--teal)}
+.step-c{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;z-index:1;border:1.5px solid var(--border2);background:var(--s2);color:var(--muted);transition:all .25s}
+.step.done .step-c{background:var(--teal);border-color:var(--teal);color:#09090b}
+.step.active .step-c{background:var(--amber);border-color:var(--amber);color:#09090b}
+.step-l{font-size:9px;color:var(--muted);text-align:center;font-weight:500}
+.step.done .step-l{color:var(--teal)}
+.step.active .step-l{color:var(--amber);font-weight:600}
+.info-cards{padding:0 18px;display:flex;flex-direction:column;gap:8px}
+.icard{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.icard-head{padding:11px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.icard-head-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.icard-toggle{font-size:12px;color:#52525b;transition:transform .2s}
+.icard-toggle.open{transform:rotate(180deg)}
+.icard-body{border-top:1px solid var(--border)}
+.irow{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-bottom:1px solid var(--border);font-size:12px}
+.irow:last-child{border-bottom:none}
+.irow-k{color:var(--muted)}
+.irow-v{font-weight:500;text-align:right}
+.irow-v.money{font-family:var(--font-mono);color:var(--teal)}
+.irow-v.warn{color:var(--amber)}
+.part-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border)}
+.part-item:last-child{border-bottom:none}
+.part-av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.part-info{flex:1}
+.part-name{font-size:12px;font-weight:500}
+.part-role{font-size:10px;color:var(--muted)}
+.part-status{font-size:10px;padding:2px 7px;border-radius:8px;font-weight:600}
+.ps-ok{background:rgba(74,222,128,.12);color:var(--green)}
+.ps-pend{background:rgba(251,191,36,.12);color:var(--amber)}
+.doc-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s}
+.doc-item:last-child{border-bottom:none}
+.doc-item:active{background:var(--s3)}
+.doc-ico{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.doc-name{font-size:12px;font-weight:500;flex:1}
+.doc-st{font-size:10px;padding:2px 7px;border-radius:8px;font-weight:600}
+.ev-item{display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);position:relative}
+.ev-item:last-child{border-bottom:none}
+.ev-item:not(:last-child)::before{content:'';position:absolute;left:28px;top:38px;bottom:0;width:1px;background:var(--border)}
+.ev-dot{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;z-index:1}
+.ev-body{flex:1}
+.ev-title{font-size:12px;font-weight:500;margin-bottom:1px}
+.ev-time{font-size:10px;color:var(--muted)}
+.com-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border)}
+.com-row:last-child{border-bottom:none}
+.com-av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.com-name{flex:1;font-size:12px}
+.com-pct{font-size:11px;color:var(--muted);font-family:var(--font-mono)}
+.com-monto{font-family:var(--font-mono);font-size:13px;font-weight:600;color:var(--teal)}
+.nota-wrap{padding:10px 14px;display:flex;gap:8px;border-top:1px solid var(--border)}
+.nota-in{flex:1;background:var(--s3);border:1px solid var(--border2);border-radius:8px;padding:7px 10px;color:var(--white);font-size:12px;font-family:var(--font-body);outline:none}
+.nota-in::placeholder{color:#52525b}
+.nota-in:focus{border-color:var(--accent)}
+.nota-btn{padding:7px 12px;background:var(--accent2);border:none;border-radius:8px;color:#fff;font-size:11px;font-weight:600;cursor:pointer}
+.ptabs{display:flex;border-bottom:1px solid var(--border);padding:0 18px;margin-bottom:2px}
+.ptab{padding:10px 0;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-right:18px;margin-bottom:-1px;transition:all .15s}
+.ptab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.cta-btn{margin:14px 18px;padding:13px;background:var(--accent2);border:none;border-radius:var(--r);color:#fff;font-size:13px;font-weight:700;font-family:var(--font-head);width:calc(100% - 36px);cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:6px}
+.cta-btn:active{transform:scale(.98);opacity:.9}
+.cta-btn.teal{background:linear-gradient(135deg,#059669,#34d399)}
+.cta-btn.ghost{background:var(--s2);border:1px solid var(--border2);color:var(--white)}
+
+/* Panel bottom nav */
+.pbottomnav{display:flex;align-items:center;background:rgba(6,6,6,.95);backdrop-filter:blur(12px);border-top:1px solid var(--border);z-index:100;flex-shrink:0}
+.pnav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;cursor:pointer;transition:all .15s;font-size:9px;font-weight:500;color:#52525b}
+.pnav-item.active{color:var(--accent)}
+.pnav-icon{font-size:18px;line-height:1}
+
+/* Modal */
+.pmodal-overlay{position:absolute;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:200;display:flex;align-items:flex-end;transition:opacity .25s}
+.pmodal-overlay.hidden{opacity:0;pointer-events:none}
+.pmodal-sheet{background:var(--s1);border:1px solid var(--border2);border-radius:20px 20px 0 0;width:100%;padding:20px 18px 32px;transform:translateY(0);transition:transform .3s cubic-bezier(.4,0,.2,1)}
+.pmodal-overlay.hidden .pmodal-sheet{transform:translateY(100%)}
+.pmodal-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 16px}
+.pmodal-title{font-family:var(--font-head);font-size:16px;font-weight:800;margin-bottom:16px}
+.pfield{margin-bottom:12px}
+.pfield label{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.07em;display:block;margin-bottom:5px}
+.pfield select,.pfield input{width:100%;background:var(--s2);border:1px solid var(--border2);border-radius:10px;padding:10px 12px;color:var(--white);font-size:13px;font-family:var(--font-body);outline:none}
+.pfield select:focus,.pfield input:focus{border-color:var(--accent)}
+.auto-note{background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.2);border-radius:10px;padding:10px 12px;font-size:11px;color:var(--teal);margin-bottom:14px;line-height:1.6}
+.pmodal-btns{display:flex;gap:8px}
+.pmodal-btn{flex:1;padding:11px;border-radius:10px;border:none;font-size:13px;font-weight:700;font-family:var(--font-head);cursor:pointer}
+.mb-cancel{background:var(--s3);color:var(--muted)}
+.mb-confirm{background:var(--accent2);color:#fff}
+
+/* Toast */
+.ptoast{position:absolute;top:60px;left:50%;transform:translateX(-50%) translateY(-10px);background:var(--s2);border:1px solid var(--teal);border-radius:10px;padding:8px 16px;font-size:12px;font-weight:500;color:var(--teal);z-index:300;opacity:0;transition:all .3s;white-space:nowrap}
+.ptoast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.pb{height:20px}
+
+/* Global toast */
+.gtoast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:rgba(14,14,14,.92);backdrop-filter:blur(14px);border:.5px solid var(--border);color:var(--white);padding:9px 20px;border-radius:20px;font-size:12px;z-index:999;pointer-events:none;white-space:nowrap;animation:tin .2s ease}
+@keyframes tin{from{opacity:0;transform:translateX(-50%) translateY(6px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+</style>
+</head>
+<body>
+
+<!-- MODE SWITCHER -->
+<div id="mode-bar">
+  <button class="mode-btn active" onclick="switchMode('feed')">🏠 Buscar</button>
+  <button class="mode-btn" onclick="switchMode('panel')">🏢 Inmobiliaria</button>
+</div>
+
+<!-- ══ PANE: FEED ══ -->
+<div class="pane" id="pane-feed">
+
+  <!-- Onboarding -->
+  <div id="onboarding">
+    <div class="ob-logo">prop<em>nexia</em></div>
+    <div class="ob-sub">Encontrá tu próxima propiedad<br>en segundos, no en horas.</div>
+    <div class="ob-prog">
+      <div class="ob-dot on" id="od0"></div>
+      <div class="ob-dot" id="od1"></div>
+      <div class="ob-dot" id="od2"></div>
+    </div>
+    <div class="ob-steps">
+      <div class="ob-step on" id="obs0">
+        <div class="ob-q">¿Qué estás buscando?</div>
+        <div class="ob-hint">Seleccioná una opción para continuar</div>
+        <div class="ob-opts">
+          <div class="ob-opt" onclick="selOb(this,0,'tipo','Comprar')"><span class="ob-opt-icon">🏠</span>Quiero comprar</div>
+          <div class="ob-opt" onclick="selOb(this,0,'tipo','Alquilar')"><span class="ob-opt-icon">🔑</span>Quiero alquilar</div>
+          <div class="ob-opt" onclick="selOb(this,0,'tipo','Invertir')"><span class="ob-opt-icon">📈</span>Quiero invertir</div>
+        </div>
+        <button class="ob-next" id="obn0" onclick="obNext(1)">Continuar →</button>
+      </div>
+      <div class="ob-step" id="obs1">
+        <div class="ob-q">¿En qué zona?</div>
+        <div class="ob-hint">Podés cambiar el filtro después</div>
+        <div class="ob-opts">
+          <div class="ob-opt" onclick="selOb(this,1,'zona','CABA')"><span class="ob-opt-icon">🏙️</span>CABA</div>
+          <div class="ob-opt" onclick="selOb(this,1,'zona','GBA Norte')"><span class="ob-opt-icon">🌿</span>GBA Norte</div>
+          <div class="ob-opt" onclick="selOb(this,1,'zona','GBA Oeste/Sur')"><span class="ob-opt-icon">🚂</span>GBA Oeste / Sur</div>
+          <div class="ob-opt" onclick="selOb(this,1,'zona','Cualquier zona')"><span class="ob-opt-icon">🗺️</span>Cualquier zona</div>
+        </div>
+        <button class="ob-next" id="obn1" onclick="obNext(2)">Continuar →</button>
+      </div>
+      <div class="ob-step" id="obs2">
+        <div class="ob-q">¿Cuál es tu presupuesto?</div>
+        <div class="ob-hint">Esto mejora tu porcentaje de match</div>
+        <div class="ob-opts">
+          <div class="ob-opt" onclick="selOb(this,2,'budget','Hasta USD 100k')"><span class="ob-opt-icon">💛</span>Hasta USD 100.000</div>
+          <div class="ob-opt" onclick="selOb(this,2,'budget','USD 100k–250k')"><span class="ob-opt-icon">💚</span>USD 100.000 – 250.000</div>
+          <div class="ob-opt" onclick="selOb(this,2,'budget','USD 250k–500k')"><span class="ob-opt-icon">💙</span>USD 250.000 – 500.000</div>
+          <div class="ob-opt" onclick="selOb(this,2,'budget','Más de USD 500k')"><span class="ob-opt-icon">💜</span>Más de USD 500.000</div>
+        </div>
+        <button class="ob-next" id="obn2" onclick="obFinish()">Ver propiedades →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top nav -->
+  <div class="topnav" id="topnav">
+    <div class="logo-feed">prop<em>nexia</em></div>
+    <div class="tnav-r">
+      <div class="ibtn accent" style="position:relative" onclick="openFeedView('shortlist')">🔖<div class="badge-dot" id="sl-dot"></div></div>
+      <div class="ibtn" onclick="openFeedView('barrio')">📍</div>
+    </div>
+  </div>
+
+  <!-- Feed -->
+  <div id="feed">
+    <!-- CARD 0 -->
+    <div class="card s1" data-i="0">
+      <div class="scene">
+        <div style="position:absolute;inset:0;background:#050d20;overflow:hidden;z-index:1">
+          <iframe src="https://player.vimeo.com/video/1190747568?badge=0&autopause=0&player_id=0&app_id=58479&autoplay=1&muted=1&loop=1&background=1" frameborder="0" allow="autoplay;fullscreen;picture-in-picture;clipboard-write;encrypted-media" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:177.78%;height:100%;min-width:100%;min-height:177.78%;border:none;pointer-events:none"></iframe>
+        </div>
+        <div class="particles" id="p0"></div><div class="light-leak"></div><div class="grain"></div><div class="vignette"></div>
+      </div>
+      <div class="grad-top"></div><div class="grad"></div>
+      <div class="match-bar"><span>Match</span>&nbsp;<span class="match-pct" id="mp0">92%</span><div class="match-fill"><div class="mf on"></div><div class="mf on"></div><div class="mf on"></div><div class="mf on"></div><div class="mf"></div></div></div>
+      <div class="live"><div class="ldot"></div><span id="v0">8</span> viendo</div>
+      <div class="inmob-chip">PropNexia · Morón</div>
+      <div class="acts">
+        <div class="act" onclick="tHeart(this,0)"><div class="aicon">♡</div><span class="albl">34</span></div>
+        <div class="act" onclick="saveP(0)"><div class="aicon" id="si0">🔖</div><span class="albl">Guardar</span></div>
+        <div class="act" onclick="openFeedView('barrio')"><div class="aicon">📍</div><span class="albl">Barrio</span></div>
+      </div>
+      <div class="content">
+        <div class="pbar"><div class="pfill"></div></div>
+        <div class="dots"><div class="dot on"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+        <div class="ztag">📍 Morón · GBA Oeste</div>
+        <div class="price">USD 139.000</div>
+        <div class="pname">Dpto 3 amb · 85 m² · Apto Crédito ✓</div>
+        <div class="specs"><span class="spec">▪ 85 m²</span><span class="spec">🛏 2 dorm</span><span class="spec">🚿 2 baños</span><span class="spec">🚗 Cochera</span></div>
+      </div>
+      <div class="swipe-btns">
+        <button class="sw-btn sw-nope" onclick="swipeCard(0,'nope')">✕</button>
+        <button class="sw-btn sw-info" onclick="openFicha(0)">ℹ</button>
+        <button class="sw-btn sw-like" onclick="swipeCard(0,'like')">♡</button>
+      </div>
+    </div>
+    <!-- CARD 1 -->
+    <div class="card s2" data-i="1">
+      <div class="scene"><div class="scene-canvas"></div><div class="particles" id="p1"></div><div class="light-leak"></div><div class="grain"></div><div class="vignette"></div></div>
+      <div class="grad-top"></div><div class="grad"></div>
+      <div class="match-bar"><span>Match</span>&nbsp;<span class="match-pct" id="mp1">78%</span><div class="match-fill"><div class="mf on"></div><div class="mf on"></div><div class="mf on"></div><div class="mf on"></div><div class="mf"></div></div></div>
+      <div class="live"><div class="ldot"></div><span id="v1">41</span> viendo</div>
+      <div class="inmob-chip">Gestión Norte SRL</div>
+      <div class="acts">
+        <div class="act" onclick="tHeart(this,1)"><div class="aicon">♡</div><span class="albl">312</span></div>
+        <div class="act" onclick="saveP(1)"><div class="aicon" id="si1">🔖</div><span class="albl">Guardar</span></div>
+        <div class="act" onclick="openFeedView('barrio')"><div class="aicon">📍</div><span class="albl">Barrio</span></div>
+      </div>
+      <div class="content">
+        <div class="pbar"><div class="pfill"></div></div>
+        <div class="dots"><div class="dot"></div><div class="dot on"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+        <div class="ztag">📍 Belgrano · CABA</div>
+        <div class="price">USD 380.000</div>
+        <div class="pname">Casa con jardín, quincho y pileta · Belgrano</div>
+        <div class="specs"><span class="spec">▪ 280 m²</span><span class="spec">🛏 5 amb</span><span class="spec">🚿 3 baños</span><span class="spec">🏊 Pileta</span></div>
+      </div>
+      <div class="swipe-btns">
+        <button class="sw-btn sw-nope" onclick="swipeCard(1,'nope')">✕</button>
+        <button class="sw-btn sw-info" onclick="openFicha(1)">ℹ</button>
+        <button class="sw-btn sw-like" onclick="swipeCard(1,'like')">♡</button>
+      </div>
+    </div>
+    <!-- CARD 2 -->
+    <div class="card s3" data-i="2">
+      <div class="scene"><div class="scene-canvas"></div><div class="particles" id="p2"></div><div class="light-leak"></div><div class="grain"></div><div class="vignette"></div></div>
+      <div class="grad-top"></div><div class="grad"></div>
+      <div class="match-bar"><span>Match</span>&nbsp;<span class="match-pct" id="mp2">61%</span><div class="match-fill"><div class="mf on"></div><div class="mf on"></div><div class="mf on"></div><div class="mf"></div><div class="mf"></div></div></div>
+      <div class="live"><div class="ldot"></div><span id="v2">9</span> viendo</div>
+      <div class="inmob-chip">Premium Realty</div>
+      <div class="acts">
+        <div class="act" onclick="tHeart(this,2)"><div class="aicon">♡</div><span class="albl">88</span></div>
+        <div class="act" onclick="saveP(2)"><div class="aicon" id="si2">🔖</div><span class="albl">Guardar</span></div>
+        <div class="act" onclick="openFeedView('barrio')"><div class="aicon">📍</div><span class="albl">Barrio</span></div>
+      </div>
+      <div class="content">
+        <div class="pbar"><div class="pfill"></div></div>
+        <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot on"></div><div class="dot"></div><div class="dot"></div></div>
+        <div class="ztag">📍 Núñez · CABA</div>
+        <div class="price">$950.000/mes</div>
+        <div class="pname">Ático con terraza panorámica · Vista al río</div>
+        <div class="specs"><span class="spec">▪ 72 m²</span><span class="spec">🛏 2 amb</span><span class="spec">🚿 1 baño</span><span class="spec">🌇 Terraza</span></div>
+      </div>
+      <div class="swipe-btns">
+        <button class="sw-btn sw-nope" onclick="swipeCard(2,'nope')">✕</button>
+        <button class="sw-btn sw-info" onclick="openFicha(2)">ℹ</button>
+        <button class="sw-btn sw-like" onclick="swipeCard(2,'like')">♡</button>
+      </div>
+    </div>
+    <!-- CARD 3 -->
+    <div class="card s4" data-i="3">
+      <div class="scene"><div class="scene-canvas"></div><div class="particles" id="p3"></div><div class="light-leak"></div><div class="grain"></div><div class="vignette"></div></div>
+      <div class="grad-top"></div><div class="grad"></div>
+      <div class="match-bar"><span>Match</span>&nbsp;<span class="match-pct" id="mp3">85%</span><div class="match-fill"><div class="mf on"></div><div class="mf on"></div><div class="mf on"></div><div class="mf on"></div><div class="mf"></div></div></div>
+      <div class="live"><div class="ldot"></div><span id="v3">17</span> viendo</div>
+      <div class="inmob-chip">Inversiones Sur</div>
+      <div class="acts">
+        <div class="act" onclick="tHeart(this,3)"><div class="aicon">♡</div><span class="albl">203</span></div>
+        <div class="act" onclick="saveP(3)"><div class="aicon" id="si3">🔖</div><span class="albl">Guardar</span></div>
+        <div class="act" onclick="openFeedView('barrio')"><div class="aicon">📍</div><span class="albl">Barrio</span></div>
+      </div>
+      <div class="content">
+        <div class="pbar"><div class="pfill"></div></div>
+        <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot on"></div><div class="dot"></div></div>
+        <div class="ztag">📍 Villa Crespo · CABA</div>
+        <div class="price">USD 125.000</div>
+        <div class="pname">Monoambiente reciclado · Luminoso · Piso 8</div>
+        <div class="specs"><span class="spec">▪ 38 m²</span><span class="spec">🛏 Mono</span><span class="spec">🚿 1 baño</span><span class="spec">☀️ Luminoso</span></div>
+      </div>
+      <div class="swipe-btns">
+        <button class="sw-btn sw-nope" onclick="swipeCard(3,'nope')">✕</button>
+        <button class="sw-btn sw-info" onclick="openFicha(3)">ℹ</button>
+        <button class="sw-btn sw-like" onclick="swipeCard(3,'like')">♡</button>
+      </div>
+    </div>
+    <!-- CARD 4 -->
+    <div class="card s5" data-i="4">
+      <div class="scene"><div class="scene-canvas"></div><div class="particles" id="p4"></div><div class="light-leak"></div><div class="grain"></div><div class="vignette"></div></div>
+      <div class="grad-top"></div><div class="grad"></div>
+      <div class="match-bar"><span>Match</span>&nbsp;<span class="match-pct" id="mp4">54%</span><div class="match-fill"><div class="mf on"></div><div class="mf on"></div><div class="mf on"></div><div class="mf"></div><div class="mf"></div></div></div>
+      <div class="live"><div class="ldot"></div><span id="v4">56</span> viendo</div>
+      <div class="inmob-chip">Remax Libertad</div>
+      <div class="acts">
+        <div class="act" onclick="tHeart(this,4)"><div class="aicon">♡</div><span class="albl">521</span></div>
+        <div class="act" onclick="saveP(4)"><div class="aicon" id="si4">🔖</div><span class="albl">Guardar</span></div>
+        <div class="act" onclick="openFeedView('barrio')"><div class="aicon">📍</div><span class="albl">Barrio</span></div>
+      </div>
+      <div class="content">
+        <div class="pbar"><div class="pfill"></div></div>
+        <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot on"></div></div>
+        <div class="ztag">📍 Puerto Madero · CABA</div>
+        <div class="price">USD 850.000</div>
+        <div class="pname">Dúplex premium · Vista al río · 2 cocheras</div>
+        <div class="specs"><span class="spec">▪ 320 m²</span><span class="spec">🛏 5 amb</span><span class="spec">🚿 4 baños</span><span class="spec">🌊 Vista río</span></div>
+      </div>
+      <div class="swipe-btns">
+        <button class="sw-btn sw-nope" onclick="swipeCard(4,'nope')">✕</button>
+        <button class="sw-btn sw-info" onclick="openFicha(4)">ℹ</button>
+        <button class="sw-btn sw-like" onclick="swipeCard(4,'like')">♡</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shortlist view -->
+  <div class="feed-view" id="fv-shortlist">
+    <div class="vhdr"><div><div class="vtitle">Mis guardados</div><div class="vsub">Guardaste <em id="sl-count">0</em> propiedades.</div></div><div class="vback" onclick="closeFeedView()">←</div></div>
+    <div id="sl-empty" class="sl-empty"><div class="sl-empty-icon">🔖</div><div class="sl-empty-t">Nada guardado todavía</div><div class="sl-empty-s">Deslizá ♡ o tocá 🔖 en las propiedades que te gusten.</div></div>
+    <div id="sl-list" class="sl-list" style="display:none"></div>
+    <div id="compare-box" class="compare-box"><div class="cbt">✦ Resumen de tus guardados</div><div class="cbs">PropNexia analizó tus propiedades:</div><div id="compare-rows"></div></div>
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- Barrio view -->
+  <div class="feed-view" id="fv-barrio">
+    <div class="vhdr"><div><div class="vtitle">El barrio</div><div class="vsub">Conocé cómo es vivir ahí.</div></div><div class="vback" onclick="closeFeedView()">←</div></div>
+    <div class="zone-pills">
+      <div class="zpill on" onclick="selZone(this,'palermo')">Palermo</div>
+      <div class="zpill" onclick="selZone(this,'belgrano')">Belgrano</div>
+      <div class="zpill" onclick="selZone(this,'villa-crespo')">Villa Crespo</div>
+      <div class="zpill" onclick="selZone(this,'nunez')">Núñez</div>
+      <div class="zpill" onclick="selZone(this,'moron')">Morón</div>
+    </div>
+    <div id="barrio-list" class="barrio-list"></div>
+  </div>
+
+  <!-- Ficha overlay -->
+  <div class="overlay" id="ov-ficha" onclick="bgClose('ov-ficha',event)">
+    <div class="sheet" id="ficha-sheet">
+      <div class="shandle"></div>
+      <div class="ficha-hero"><div class="ficha-hero-bg" id="fhero-bg"></div><div class="ficha-badge" id="fhero-zona">📍 Zona</div><div class="ficha-match" id="fhero-match">92%</div></div>
+      <div class="finner">
+        <div class="ftitle" id="f-title">Propiedad</div>
+        <div class="fzona" id="f-zona">Zona</div>
+        <div class="fgrid" id="f-grid"></div>
+        <div class="fdesc" id="f-desc"></div>
+        <div class="ftags" id="f-tags"></div>
+        <div class="fmap" onclick="gToast('Mapa próximamente 🗺️')"><div style="font-size:22px">📍</div><div><div class="fmap-addr" id="f-addr">Ver en mapa</div><div class="fmap-sub">Tocar para abrir en Google Maps</div></div><span style="color:var(--muted);font-size:16px">›</span></div>
+        <button class="fwsp" id="f-wsp" onclick="contactoWsp()"><span style="font-size:18px">💬</span>Consultar por WhatsApp</button>
+        <button class="fclose" onclick="document.getElementById('ov-ficha').classList.remove('on')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PANE: PANEL ══ -->
+<div class="pane hidden" id="pane-panel">
+  <div class="ptopbar" id="ptopbar">
+    <div class="ptopbar-back hidden" id="pback-btn" onclick="pGoBack()">‹</div>
+    <div class="plogo" id="plogo">Prop<span class="dot">.</span></div>
+    <div class="ptopbar-title" id="ptopbar-title" style="display:none"></div>
+    <div class="ptopbar-avatar">MA</div>
+  </div>
+
+  <div class="panel-screens" id="panel-screens">
+    <!-- HOME -->
+    <div class="pscreen" id="ps-home">
+      <div class="phome-header">
+        <div class="phome-greeting">Buenos días,</div>
+        <div class="phome-name">Martín <span>Aguirre</span></div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card s-accent"><div class="stat-num" style="color:var(--accent)">12</div><div class="stat-label">Operaciones</div></div>
+        <div class="stat-card s-teal"><div class="stat-num" style="color:var(--teal)">4</div><div class="stat-label">Leads nuevos</div></div>
+        <div class="stat-card s-amber"><div class="stat-num" style="color:var(--amber)">3</div><div class="stat-label">Docs. pendientes</div></div>
+      </div>
+      <div class="psection-head"><h2>Operaciones activas</h2></div>
+      <div class="ops-list">
+        <div class="op-card" onclick="pShowScreen('ps-exp')">
+          <div class="op-dot" style="background:var(--amber)"></div>
+          <div class="op-info"><div class="op-addr">Av. Corrientes 4520, 5°B</div><div class="op-meta"><span class="badge badge-reserva">Reserva</span><span>Venta</span></div></div>
+          <div class="op-amount" style="color:var(--teal)">USD 148k</div>
+          <div class="op-chevron">›</div>
+        </div>
+        <div class="op-card" onclick="pShowScreen('ps-exp')">
+          <div class="op-dot" style="background:var(--accent)"></div>
+          <div class="op-info"><div class="op-addr">Thames 892, Palermo</div><div class="op-meta"><span class="badge badge-contrato">Contrato</span><span>Alquiler</span></div></div>
+          <div class="op-amount" style="color:var(--teal)">$950k/m</div>
+          <div class="op-chevron">›</div>
+        </div>
+      </div>
+      <div class="psection-head"><h2>Leads recientes</h2></div>
+      <div class="leads-list">
+        <div class="lead-card" onclick="pShowScreen('ps-lead')">
+          <div class="lead-av" style="background:rgba(251,191,36,.15);color:var(--amber)">LM</div>
+          <div class="lead-info"><div class="lead-name">Lucas Mercado</div><div class="lead-prop">Interesado en Corrientes 4520</div></div>
+          <div class="lead-right"><div class="lead-time">hace 2h</div><div class="new-dot"></div></div>
+        </div>
+        <div class="lead-card">
+          <div class="lead-av" style="background:rgba(129,140,248,.15);color:var(--accent)">SC</div>
+          <div class="lead-info"><div class="lead-name">Sofía Castro</div><div class="lead-prop">Busca 3 amb. en Palermo</div></div>
+          <div class="lead-right"><div class="lead-time">ayer</div></div>
+        </div>
+      </div>
+      <div class="pb"></div>
+    </div>
+
+    <!-- LEAD DETAIL -->
+    <div class="pscreen hidden" id="ps-lead">
+      <div class="exp-hero">
+        <div style="width:48px;height:48px;font-size:16px;font-weight:700;background:rgba(251,191,36,.15);color:var(--amber);border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:10px">LM</div>
+        <div class="exp-addr">Lucas Mercado</div>
+        <div class="exp-meta"><span class="badge badge-lead">Lead activo</span><span class="exp-agente">Origen: Zonaprop</span></div>
+      </div>
+      <div class="info-cards">
+        <div class="icard">
+          <div class="icard-head" onclick="toggleCard(this)"><div class="icard-head-title">Datos del contacto</div><div class="icard-toggle open">▾</div></div>
+          <div class="icard-body">
+            <div class="irow"><span class="irow-k">Teléfono</span><span class="irow-v">+54 11 4422-8830</span></div>
+            <div class="irow"><span class="irow-k">Email</span><span class="irow-v">l.mercado@mail.com</span></div>
+            <div class="irow"><span class="irow-k">Propiedad</span><span class="irow-v">Corrientes 4520 5°B</span></div>
+            <div class="irow"><span class="irow-k">Consulta</span><span class="irow-v">hace 2 horas</span></div>
+          </div>
+        </div>
+      </div>
+      <button class="cta-btn" onclick="showPModal()">⚡ Convertir en operación</button>
+      <div class="pb"></div>
+    </div>
+
+    <!-- EXPEDIENTE -->
+    <div class="pscreen hidden" id="ps-exp">
+      <div class="exp-hero">
+        <div class="exp-addr">Av. Corrientes 4520, 5°B</div>
+        <div class="exp-meta"><span class="badge badge-reserva">● Reserva</span><span class="badge" style="background:rgba(129,140,248,.1);color:var(--accent)">Venta</span><span class="exp-agente">Martín Aguirre</span></div>
+      </div>
+      <div class="steps-wrap">
+        <div class="steps">
+          <div class="step done"><div class="step-c">✓</div><div class="step-l">Lead</div></div>
+          <div class="step active" id="pstep2"><div class="step-c">2</div><div class="step-l">Reserva</div></div>
+          <div class="step" id="pstep3"><div class="step-c">3</div><div class="step-l">Contrato</div></div>
+          <div class="step" id="pstep4"><div class="step-c">4</div><div class="step-l">Cerrado</div></div>
+        </div>
+      </div>
+      <div class="ptabs">
+        <div class="ptab active" onclick="showPTab('info',this)">Info</div>
+        <div class="ptab" onclick="showPTab('docs',this)">Docs</div>
+        <div class="ptab" onclick="showPTab('historial',this)">Historial</div>
+        <div class="ptab" onclick="showPTab('comision',this)">Comisión</div>
+      </div>
+      <div id="ptab-info" class="info-cards" style="margin-top:10px">
+        <div class="icard">
+          <div class="icard-head" onclick="toggleCard(this)"><div class="icard-head-title">Datos de la operación</div><div class="icard-toggle open">▾</div></div>
+          <div class="icard-body">
+            <div class="irow"><span class="irow-k">Tipo</span><span class="irow-v">Venta</span></div>
+            <div class="irow"><span class="irow-k">Monto</span><span class="irow-v money">USD 148.000</span></div>
+            <div class="irow"><span class="irow-k">Superficie</span><span class="irow-v">68 m²</span></div>
+            <div class="irow"><span class="irow-k">Origen lead</span><span class="irow-v">Zonaprop</span></div>
+            <div class="irow"><span class="irow-k">Inicio</span><span class="irow-v">3 may 2025</span></div>
+          </div>
+        </div>
+        <div class="icard">
+          <div class="icard-head" onclick="toggleCard(this)"><div class="icard-head-title">Participantes</div><div class="icard-toggle open">▾</div></div>
+          <div class="icard-body">
+            <div class="part-item"><div class="part-av" style="background:rgba(129,140,248,.15);color:var(--accent)">VR</div><div class="part-info"><div class="part-name">Valentina Roca</div><div class="part-role">Propietaria · DNI 28.441.220</div></div><div class="part-status ps-ok">Docs OK</div></div>
+            <div class="part-item"><div class="part-av" style="background:rgba(251,191,36,.15);color:var(--amber)">LM</div><div class="part-info"><div class="part-name">Lucas Mercado</div><div class="part-role">Comprador · DNI 35.112.788</div></div><div class="part-status ps-pend">Falta CUIL</div></div>
+          </div>
+        </div>
+      </div>
+      <div id="ptab-docs" style="display:none" class="info-cards">
+        <div class="icard" style="margin-top:10px">
+          <div class="icard-body">
+            <div class="doc-item"><div class="doc-ico" style="background:rgba(52,211,153,.12)">📄</div><div class="doc-name">Formulario de reserva</div><div class="doc-st" style="background:rgba(74,222,128,.12);color:var(--green)">Firmado</div></div>
+            <div class="doc-item"><div class="doc-ico" style="background:rgba(52,211,153,.12)">📄</div><div class="doc-name">Recibo de seña</div><div class="doc-st" style="background:rgba(74,222,128,.12);color:var(--green)">Firmado</div></div>
+            <div class="doc-item"><div class="doc-ico" style="background:rgba(251,191,36,.1)">📄</div><div class="doc-name">CUIL Lucas Mercado</div><div class="doc-st" style="background:rgba(251,191,36,.12);color:var(--amber)">Pendiente</div></div>
+          </div>
+        </div>
+        <button class="cta-btn" onclick="pShowScreen('ps-contrato')">📄 Generar contrato</button>
+      </div>
+      <div id="ptab-historial" style="display:none" class="info-cards">
+        <div class="icard" style="margin-top:10px">
+          <div class="icard-body" id="ptimeline">
+            <div class="ev-item"><div class="ev-dot" style="background:rgba(251,191,36,.15)">⚡</div><div class="ev-body"><div class="ev-title">Estado → <strong>Reservado</strong></div><div class="ev-time">Martín · 3 may, 14:32</div></div></div>
+            <div class="ev-item"><div class="ev-dot" style="background:rgba(52,211,153,.12)">📄</div><div class="ev-body"><div class="ev-title">Doc subido: Recibo de seña</div><div class="ev-time">Martín · 3 may, 14:28</div></div></div>
+            <div class="ev-item"><div class="ev-dot" style="background:rgba(129,140,248,.12)">⚡</div><div class="ev-body"><div class="ev-title">Operación creada desde lead</div><div class="ev-time">Sistema · 1 may, 09:20</div></div></div>
+          </div>
+          <div class="nota-wrap"><input class="nota-in" id="pnota-in" placeholder="Agregar nota..."/><button class="nota-btn" onclick="pAddNota()">+</button></div>
+        </div>
+      </div>
+      <div id="ptab-comision" style="display:none" class="info-cards">
+        <div class="icard" style="margin-top:10px">
+          <div class="icard-body">
+            <div class="com-row"><div class="com-av" style="background:rgba(129,140,248,.15);color:var(--accent)">MA</div><div class="com-name">Martín Aguirre <span style="color:var(--muted);font-size:10px">(agente)</span></div><div class="com-pct">3%</div><div class="com-monto">USD 4.440</div></div>
+            <div class="com-row"><div class="com-av" style="background:rgba(52,211,153,.12);color:var(--teal)">PN</div><div class="com-name">PropNexia RE <span style="color:var(--muted);font-size:10px">(inmobiliaria)</span></div><div class="com-pct">1%</div><div class="com-monto">USD 1.480</div></div>
+            <div class="com-row" style="border-top:1px solid var(--border2)"><div class="com-name" style="font-weight:700">Total</div><div class="com-pct">4%</div><div class="com-monto" style="font-size:15px">USD 5.920</div></div>
+          </div>
+        </div>
+        <div style="margin:0 18px;padding:10px 12px;background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.2);border-radius:10px;font-size:11px;color:var(--amber);line-height:1.6">⚠ Se liquida automáticamente al cambiar a Cerrado</div>
+        <button class="cta-btn" style="margin-top:12px" onclick="pAvanzarEstado()">Avanzar a Contrato →</button>
+      </div>
+      <div class="pb"></div>
+    </div>
+
+    <!-- CONTRATO -->
+    <div class="pscreen hidden" id="ps-contrato">
+      <div style="padding:16px 18px 0">
+        <div style="font-family:var(--font-head);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Generador</div>
+        <div style="font-family:var(--font-head);font-size:20px;font-weight:800;margin-bottom:14px">Nuevo contrato</div>
+      </div>
+      <div style="padding:0 18px;margin-bottom:12px">
+        <div style="display:flex;gap:6px">
+          <div onclick="setCTab(this)" style="flex:1;padding:8px 4px;text-align:center;font-size:11px;font-weight:600;border-radius:8px;background:var(--accent2);color:#fff;cursor:pointer">Alquiler</div>
+          <div onclick="setCTab(this)" style="flex:1;padding:8px 4px;text-align:center;font-size:11px;font-weight:600;border-radius:8px;background:var(--s3);color:var(--muted);cursor:pointer;border:1px solid var(--border2)">Comercial</div>
+          <div onclick="setCTab(this)" style="flex:1;padding:8px 4px;text-align:center;font-size:11px;font-weight:600;border-radius:8px;background:var(--s3);color:var(--muted);cursor:pointer;border:1px solid var(--border2)">Boleto C/V</div>
+        </div>
+      </div>
+      <div style="padding:0 18px;display:flex;flex-direction:column;gap:10px">
+        <div style="background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.2);border-radius:10px;padding:10px 12px;font-size:11px;color:var(--teal);line-height:1.6">✓ Datos del expediente cargados automáticamente</div>
+        <div class="pfield"><label>Propiedad</label><input value="Av. Corrientes 4520, 5°B — CABA" style="background:rgba(52,211,153,.04);border-color:rgba(52,211,153,.3);color:var(--teal)" readonly/></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div class="pfield" style="margin:0"><label>Monto</label><input value="USD 148.000" style="background:rgba(52,211,153,.04);border-color:rgba(52,211,153,.3);color:var(--teal)" readonly/></div>
+          <div class="pfield" style="margin:0"><label>Duración</label><select><option>24 meses</option><option>36 meses</option></select></div>
+        </div>
+        <div class="pfield"><label>Actualización</label><select><option>ICL (trimestral)</option><option>IPC mensual</option><option>Dólar oficial</option></select></div>
+      </div>
+      <button class="cta-btn teal" onclick="pGenerarContrato()" style="margin-top:16px">📄 Generar y enviar para firmar</button>
+      <div class="pb"></div>
+    </div>
+
+    <!-- CONTRATO PREVIEW -->
+    <div class="pscreen hidden" id="ps-contrato-preview">
+      <div style="padding:16px 18px 0">
+        <div style="font-family:var(--font-head);font-size:11px;color:var(--teal);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">✓ Generado</div>
+        <div style="font-family:var(--font-head);font-size:18px;font-weight:800;margin-bottom:6px">Contrato listo</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:16px">Corrientes 4520, 5°B — Locación residencial</div>
+      </div>
+      <div style="margin:0 18px;background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:16px;font-size:11px;line-height:1.9;color:#c0c0cc;font-family:Georgia,serif">
+        <div style="text-align:center;font-family:var(--font-head);font-size:13px;font-weight:700;color:var(--white);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em">CONTRATO DE LOCACIÓN</div>
+        <p>En Ciudad Autónoma de Buenos Aires, entre <strong style="color:var(--white)">Valentina Roca</strong>, DNI 28.441.220 (LOCADOR/A) y <strong style="color:var(--white)">Lucas Mercado</strong>, DNI 35.112.788 (LOCATARIO/A), con intervención de <strong style="color:var(--teal)">PropNexia RE S.R.L.</strong></p>
+        <p style="margin-top:8px">Inmueble: <strong style="color:var(--white)">Av. Corrientes 4520, 5°B, CABA</strong>. Canon: <strong style="color:var(--teal)">USD 148.000</strong>. Actualización: ICL trimestral. Plazo: 24 meses.</p>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between">
+          <span style="font-size:10px;color:var(--muted)">Hash: a3f8c2d1...</span>
+          <span style="font-size:10px;color:var(--accent)">QR ▣</span>
+        </div>
+      </div>
+      <div style="margin:10px 18px;padding:10px 12px;background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.2);border-radius:10px;font-size:11px;color:var(--teal);line-height:1.6">✓ Hash SHA-256 generado · Timestamp certificado · Listo para firma electrónica</div>
+      <button class="cta-btn teal" onclick="pEnviarFirma()">✍️ Enviar para firmar</button>
+      <button class="cta-btn ghost" onclick="pShowScreen('ps-exp')">← Volver al expediente</button>
+      <div class="pb"></div>
+    </div>
+  </div>
+
+  <div class="pbottomnav">
+    <div class="pnav-item active" id="pnav-home" onclick="pNavTo('home')"><div class="pnav-icon">🏠</div><div>Inicio</div></div>
+    <div class="pnav-item" id="pnav-ops" onclick="pNavTo('ops')"><div class="pnav-icon">📋</div><div>Operaciones</div></div>
+    <div class="pnav-item" id="pnav-leads" onclick="pNavTo('leads')"><div class="pnav-icon">👥</div><div>Leads</div></div>
+    <div class="pnav-item" id="pnav-docs" onclick="pNavTo('docs')"><div class="pnav-icon">📄</div><div>Contratos</div></div>
+  </div>
+
+  <!-- Modal -->
+  <div class="pmodal-overlay hidden" id="pmodal">
+    <div class="pmodal-sheet">
+      <div class="pmodal-handle"></div>
+      <div class="pmodal-title">Convertir en operación</div>
+      <div class="auto-note">✓ Se copian automáticamente: Lucas Mercado, Corrientes 4520, origen Zonaprop</div>
+      <div class="pfield"><label>Tipo</label><select><option>Venta</option><option>Alquiler</option></select></div>
+      <div class="pfield"><label>Monto acordado (USD)</label><input type="number" placeholder="ej: 148000"/></div>
+      <div class="pmodal-btns">
+        <button class="pmodal-btn mb-cancel" onclick="hidePModal()">Cancelar</button>
+        <button class="pmodal-btn mb-confirm" onclick="pConfirmarConversion()">Crear expediente →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ptoast" id="ptoast"></div>
+</div>
+
+<script>
+// ── DATA ──
+const PROPS=[
+  {n:'Dpto 3 amb · Morón',p:'USD 139.000',z:'Morón · GBA Oeste',sc:'s1',m:92,sup:'85 m²',dorm:'2',ban:'2',exp:'$18.000/mes',antig:'8 años',desc:'Departamento de 3 ambientes en excelente estado. Luminoso, con cochera cubierta. Ideal para familia. Apto crédito hipotecario UVA.',tags:['Apto Crédito','Cochera','Luminoso','Piso alto'],addr:'Av. Rivadavia 15200, Morón',wsp:'5491144445555'},
+  {n:'Casa Belgrano',p:'USD 380.000',z:'Belgrano · CABA',sc:'s2',m:78,sup:'280 m²',dorm:'5',ban:'3',exp:'$45.000/mes',antig:'22 años',desc:'Casa con jardín de 150m², quincho, pileta y parrilla. Ubicación premium en Belgrano R.',tags:['Jardín','Pileta','Quincho','Garaje doble'],addr:'Calle Virrey del Pino 2800, Belgrano',wsp:'5491155556666'},
+  {n:'Ático Núñez',p:'$950.000/mes',z:'Núñez · CABA',sc:'s3',m:61,sup:'72 m²',dorm:'2',ban:'1',exp:'Incluido',antig:'4 años',desc:'Ático de diseño con terraza privada panorámica. Vistas al Río de la Plata.',tags:['Terraza privada','Vista río','Amenities'],addr:'Av. del Libertador 7800, Núñez',wsp:'5491166667777'},
+  {n:'Mono Villa Crespo',p:'USD 125.000',z:'Villa Crespo · CABA',sc:'s4',m:85,sup:'38 m²',dorm:'1',ban:'1',exp:'$22.000/mes',antig:'2 años',desc:'Monoambiente de estreno reciclado con materiales premium. Piso 8 con luz todo el día.',tags:['Estreno','Luminoso','Premium'],addr:'Av. Corrientes 5400, Villa Crespo',wsp:'5491177778888'},
+  {n:'Dúplex Puerto Madero',p:'USD 850.000',z:'Puerto Madero · CABA',sc:'s5',m:54,sup:'320 m²',dorm:'5',ban:'4',exp:'$120.000/mes',antig:'6 años',desc:'Dúplex de lujo en Puerto Madero con vistas al río en todos sus ambientes.',tags:['Lujo','Vista río','2 cocheras'],addr:'Av. Alicia M. de Justo 1200, Puerto Madero',wsp:'5491188889999'},
+];
+
+const BARRIO={
+  palermo:[{e:'🌳',bg:'linear-gradient(160deg,#0d1f0a,#1a3d10)',t:'Parque Las Heras',s:'El corazón verde. Perfecto para correr al amanecer.',tags:['Tranquilo','Familias'],d:'2 min'},{e:'🍕',bg:'linear-gradient(160deg,#1f0d0a,#3d200d)',t:'Armenia & Thames',s:'Las mejores pizzerías y cafés en 3 cuadras.',tags:['Gastronomía','Nocturno'],d:'4 min'}],
+  belgrano:[{e:'🏛️',bg:'linear-gradient(160deg,#0d0a1f,#1a1040)',t:'Barrio Chino',s:'El barrio chino más activo de Sudamérica.',tags:['Cultura','Diverso'],d:'3 min'},{e:'🌿',bg:'linear-gradient(160deg,#0a1a0d,#0d2a10)',t:'Parque Barrancas',s:'Uno de los parques históricos más lindos de CABA.',tags:['Verde','Histórico'],d:'5 min'}],
+  'villa-crespo':[{e:'🎨',bg:'linear-gradient(160deg,#1a0a15,#2d0f25)',t:'El nuevo Palermo',s:'Galerías, diseñadores y bares de moda.',tags:['Arte','Trendy'],d:'2 min'}],
+  nunez:[{e:'🌊',bg:'linear-gradient(160deg,#0a1018,#0d1a2a)',t:'Costa del Río',s:'A 15 minutos caminando tenés el Río de la Plata.',tags:['Naturaleza','Vistas'],d:'15 min'}],
+  moron:[{e:'🚂',bg:'linear-gradient(160deg,#0a0d18,#0d1028)',t:'Ramal Haedo — Once',s:'Tren directo a Once en 35 minutos.',tags:['Transporte','Rápido'],d:'4 min'}],
+};
+
+const SCOLORS={'s1':'linear-gradient(160deg,#050d20,#1040a0)','s2':'linear-gradient(160deg,#020d04,#0f5228)','s3':'linear-gradient(160deg,#120306,#6e1812)','s4':'linear-gradient(160deg,#08041a,#3a1882)','s5':'linear-gradient(160deg,#020c0e,#0e5c5c)'};
+
+let SL=[], obData={}, curFicha=0;
+let pHistory=[], pCurrent='ps-home', pEstado=1;
+
+// ── MODE SWITCH ──
+function switchMode(mode){
+  document.getElementById('pane-feed').classList.toggle('hidden', mode!=='feed');
+  document.getElementById('pane-panel').classList.toggle('hidden', mode!=='panel');
+  document.querySelectorAll('.mode-btn').forEach((b,i)=>b.classList.toggle('active',(i===0&&mode==='feed')||(i===1&&mode==='panel')));
+}
+
+// ── ONBOARDING ──
+function selOb(el,step,key,val){
+  document.querySelectorAll(`#obs${step} .ob-opt`).forEach(o=>o.classList.remove('on'));
+  el.classList.add('on'); obData[key]=val;
+  document.getElementById('obn'+step).classList.add('show');
+}
+function obNext(step){
+  document.getElementById('obs'+(step-1)).classList.remove('on');
+  document.getElementById('obs'+step).classList.add('on');
+  for(let i=0;i<3;i++) document.getElementById('od'+i).classList.toggle('on',i<=step);
+}
+function obFinish(){
+  document.getElementById('onboarding').classList.add('gone');
+  const bmap={'Hasta USD 100k':[55,20,10,92,15],'USD 100k–250k':[92,45,30,85,20],'USD 250k–500k':[70,95,55,40,35],'Más de USD 500k':[30,88,72,20,96]};
+  const scores=bmap[obData.budget]||[92,78,61,85,54];
+  scores.forEach((s,i)=>{const el=document.getElementById('mp'+i);if(el)el.textContent=s+'%';});
+  initFeed();
+}
+
+// ── FEED INIT ──
+function initFeed(){
+  ['#4080ff','#40ff80','#ff6040','#8040ff','#40ffcc'].forEach((c,i)=>spawnParticles('p'+i,c));
+  renderBarrio('palermo');
+  const VC={0:8,1:41,2:9,3:17,4:56};
+  setInterval(()=>{Object.keys(VC).forEach(i=>{const el=document.getElementById('v'+i);if(!el)return;VC[i]=Math.max(3,Math.min(99,VC[i]+Math.floor(Math.random()*3)-1));el.textContent=VC[i];});},3500);
+  const feedEl=document.getElementById('feed');let last=-1;
+  feedEl.addEventListener('scroll',()=>{
+    const idx=Math.round(feedEl.scrollTop/window.innerHeight);
+    if(idx!==last){last=idx;document.querySelectorAll('.pfill').forEach((f,i)=>{if(i===idx){f.style.animation='none';f.offsetHeight;f.style.animation='grow 9s linear forwards';}});}
+  },{passive:true});
+  let lastSY=0;
+  feedEl.addEventListener('scroll',()=>{
+    const sy=feedEl.scrollTop,nav=document.getElementById('topnav');
+    nav.classList.toggle('hidden',sy>lastSY&&sy>80);lastSY=sy;
+  },{passive:true});
+  initSwipeGestures();
+}
+
+function spawnParticles(id,hex){
+  const c=document.getElementById(id);if(!c)return;
+  for(let i=0;i<10;i++){const p=document.createElement('div');p.className='p';const s=Math.random()*10+4,l=Math.random()*100,d=Math.random()*12+10,dl=Math.random()*-20,dx=(Math.random()-.5)*80;p.style.cssText=`width:${s}px;height:${s}px;left:${l}%;background:${hex}44;animation-duration:${d}s;animation-delay:${dl}s;--dx:${dx}px;filter:blur(${s/2}px);`;c.appendChild(p);}
+}
+
+function initSwipeGestures(){
+  const feedEl=document.getElementById('feed');
+  let tx=0,ty=0,moving=false,cardEl=null,cardIdx=-1;
+  feedEl.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const t=e.touches[0];tx=t.clientX;ty=t.clientY;cardEl=e.target.closest('.card');moving=false;if(cardEl)cardIdx=parseInt(cardEl.dataset.i);},{passive:true});
+  feedEl.addEventListener('touchmove',e=>{if(!cardEl||e.touches.length!==1)return;const dx=e.touches[0].clientX-tx,dy=e.touches[0].clientY-ty;if(!moving&&Math.abs(dx)<8&&Math.abs(dy)>10)return;if(Math.abs(dx)<12&&!moving)return;moving=true;cardEl.style.transform=`translateX(${dx*.4}px) rotate(${dx*.01}deg)`;cardEl.style.transition='none';},{passive:true});
+  feedEl.addEventListener('touchend',e=>{if(!cardEl||!moving){moving=false;return;}const dx=e.changedTouches[0].clientX-tx;cardEl.style.transition='transform .3s cubic-bezier(.4,0,.2,1)';cardEl.style.transform='';if(dx>60)swipeCard(cardIdx,'like');else if(dx<-60)swipeCard(cardIdx,'nope');moving=false;cardEl=null;},{passive:true});
+}
+
+function swipeCard(idx,action){if(action==='like'){saveP(idx);}else{gToast('Pasaste esta propiedad');}}
+function tHeart(btn,idx){const ic=btn.querySelector('.aicon'),lb=btn.querySelector('.albl'),h=ic.classList.toggle('hearted');ic.textContent=h?'❤️':'♡';const n=parseInt(lb.textContent);if(!isNaN(n))lb.textContent=h?n+1:n-1;}
+function saveP(idx){
+  const had=SL.includes(idx),si=document.getElementById('si'+idx);
+  if(had){SL=SL.filter(i=>i!==idx);if(si){si.classList.remove('saved');si.textContent='🔖'}gToast('Quitado de guardados');}
+  else{SL.push(idx);if(si){si.classList.add('saved');si.textContent='✅'}gToast(SL.length>=3?`✦ ¡${SL.length} guardadas!`:`Guardado ✓ (${SL.length})`);}
+  document.getElementById('sl-dot').classList.toggle('show',SL.length>0);
+  renderSL();
+}
+function renderSL(){
+  const cnt=document.getElementById('sl-count'),empty=document.getElementById('sl-empty'),list=document.getElementById('sl-list'),box=document.getElementById('compare-box');
+  cnt.textContent=SL.length;
+  if(!SL.length){empty.style.display='flex';list.style.display='none';box.classList.remove('on');return;}
+  empty.style.display='none';list.style.display='flex';
+  list.innerHTML=SL.map(i=>{const p=PROPS[i];return`<div class="slc" onclick="openFicha(${i})"><div class="slthumb ${p.sc}">🏠</div><div class="slinfo"><div class="slprice">${p.p}</div><div class="slname">${p.n}</div><div class="slzona">📍 ${p.z}</div></div><span class="slmatch">${p.m}%</span><div class="slrm" onclick="event.stopPropagation();saveP(${i})">✕</div></div>`;}).join('');
+  if(SL.length>=3){box.classList.add('on');const ps=SL.map(i=>PROPS[i]),avg=Math.round(ps.reduce((a,p)=>a+p.m,0)/ps.length),top=ps.reduce((a,b)=>a.m>b.m?a:b);document.getElementById('compare-rows').innerHTML=`<div class="cbrow">🎯 Match promedio: <span class="cbh">${avg}%</span></div><div class="cbrow">⭐ Mejor match: <span class="cbh">${top.n} (${top.m}%)</span></div><div class="cbrow">💡 Contactá primero la de mayor match.</div>`;}
+  else box.classList.remove('on');
+}
+function openFeedView(id){document.querySelectorAll('.feed-view').forEach(v=>v.classList.remove('on'));document.getElementById('fv-'+id).classList.add('on');}
+function closeFeedView(){document.querySelectorAll('.feed-view').forEach(v=>v.classList.remove('on'));}
+function selZone(el,z){document.querySelectorAll('.zpill').forEach(p=>p.classList.remove('on'));el.classList.add('on');renderBarrio(z);}
+function renderBarrio(zone){const items=BARRIO[zone]||[];document.getElementById('barrio-list').innerHTML=items.map(it=>`<div class="bc"><div class="bcthumb"><div class="bcthumb-bg" style="background:${it.bg}"></div><span class="bc-emoji">${it.e}</span><div class="bc-play"><div class="pc">▶</div></div><div class="bcdist">${it.d}</div></div><div class="bcinfo"><div class="bctitle">${it.t}</div><div class="bcsub">${it.s}</div><div class="bctags">${it.tags.map(t=>`<span class="bctag">${t}</span>`).join('')}</div></div></div>`).join('');}
+function openFicha(idx){
+  curFicha=idx;const p=PROPS[idx];
+  document.getElementById('fhero-bg').style.background=SCOLORS[p.sc]||'#111';
+  document.getElementById('fhero-zona').textContent='📍 '+p.z;
+  document.getElementById('fhero-match').textContent='Match '+p.m+'%';
+  document.getElementById('f-title').textContent=p.n;
+  document.getElementById('f-zona').textContent=p.z;
+  document.getElementById('f-grid').innerHTML=`<div class="fgbox"><div class="fgval">${p.sup}</div><div class="fglbl">Superficie</div></div><div class="fgbox"><div class="fgval">${p.dorm} dorm</div><div class="fglbl">Dormitorios</div></div><div class="fgbox"><div class="fgval">${p.ban} baños</div><div class="fglbl">Baños</div></div><div class="fgbox"><div class="fgval">${p.exp}</div><div class="fglbl">Expensas</div></div><div class="fgbox"><div class="fgval">${p.p}</div><div class="fglbl">Precio</div></div><div class="fgbox"><div class="fgval">${p.antig}</div><div class="fglbl">Antigüedad</div></div>`;
+  document.getElementById('f-desc').textContent=p.desc;
+  document.getElementById('f-tags').innerHTML=p.tags.map(t=>`<span class="ftag">${t}</span>`).join('');
+  document.getElementById('f-addr').textContent=p.addr;
+  document.getElementById('ov-ficha').classList.add('on');
+}
+function contactoWsp(){const p=PROPS[curFicha];const msg=encodeURIComponent(`Hola! Vi la propiedad en PropNexia:\n🏠 *${p.n}*\n💰 ${p.p}\n📍 ${p.z}\n\n¿Podemos coordinar una visita?`);window.open(`https://wa.me/${p.wsp}?text=${msg}`,'_blank');}
+function bgClose(id,e){if(e.target===document.getElementById(id))document.getElementById(id).classList.remove('on');}
+
+// ── PANEL NAVIGATION ──
+function pShowScreen(id,fromNav){
+  if(!fromNav&&id!==pCurrent)pHistory.push(pCurrent);
+  document.querySelectorAll('.pscreen').forEach(s=>{s.classList.remove('hidden','prev');if(s.id!==id)s.classList.add(pHistory.includes(s.id)&&s.id!==id?'prev':'hidden');});
+  document.getElementById(id).classList.remove('hidden','prev');
+  pCurrent=id;pUpdateTopbar(id);
+}
+function pGoBack(){
+  if(!pHistory.length)return;
+  const prev=pHistory.pop();
+  document.querySelectorAll('.pscreen').forEach(s=>s.classList.add('hidden'));
+  document.getElementById(prev).classList.remove('hidden');
+  pCurrent=prev;pUpdateTopbar(prev);
+}
+function pUpdateTopbar(id){
+  const logo=document.getElementById('plogo'),title=document.getElementById('ptopbar-title'),back=document.getElementById('pback-btn');
+  const titles={'ps-home':'','ps-lead':'Lucas Mercado','ps-exp':'OP-2025-090','ps-contrato':'Nuevo contrato','ps-contrato-preview':'Contrato generado'};
+  if(id==='ps-home'){logo.style.display='block';title.style.display='none';back.classList.add('hidden');}
+  else{logo.style.display='none';title.style.display='block';title.textContent=titles[id]||'';back.classList.remove('hidden');}
+}
+function pNavTo(section){
+  pHistory=[];
+  document.querySelectorAll('.pnav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('pnav-'+section).classList.add('active');
+  const map={home:'ps-home',ops:'ps-exp',leads:'ps-lead',docs:'ps-contrato'};
+  pShowScreen(map[section]||'ps-home',true);
+}
+function showPTab(name,el){
+  ['info','docs','historial','comision'].forEach(t=>{const e=document.getElementById('ptab-'+t);if(e)e.style.display='none';});
+  const target=document.getElementById('ptab-'+name);if(target)target.style.display=name==='info'?'':' block';
+  document.querySelectorAll('#ps-exp .ptab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+}
+function toggleCard(head){const body=head.nextElementSibling,tog=head.querySelector('.icard-toggle');if(body.style.display==='none'){body.style.display='';tog.classList.add('open');}else{body.style.display='none';tog.classList.remove('open');}}
+function showPModal(){document.getElementById('pmodal').classList.remove('hidden');}
+function hidePModal(){document.getElementById('pmodal').classList.add('hidden');}
+function pConfirmarConversion(){hidePModal();showPToast('✓ Expediente OP-2025-091 creado');setTimeout(()=>pShowScreen('ps-exp'),800);}
+function pAvanzarEstado(){
+  if(pEstado>=3)return;
+  const ids=['pstep2','pstep3','pstep4'];
+  const prev=document.getElementById(ids[pEstado-1]),curr=document.getElementById(ids[pEstado]);
+  if(prev){prev.classList.remove('active');prev.classList.add('done');prev.querySelector('.step-c').textContent='✓';}
+  if(curr)curr.classList.add('active');
+  pEstado++;
+  const labels=['Reservado','Contrato firmado','Cerrado'];
+  showPToast('⚡ Estado → '+labels[pEstado-1]);
+}
+function pAddNota(){const input=document.getElementById('pnota-in');if(!input.value.trim())return;const tl=document.getElementById('ptimeline');const now=new Date();const time=now.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});const div=document.createElement('div');div.className='ev-item';div.innerHTML=`<div class="ev-dot" style="background:rgba(129,140,248,.12)">💬</div><div class="ev-body"><div class="ev-title">Nota: "${input.value}"</div><div class="ev-time">Martín · hoy, ${time}</div></div>`;tl.insertBefore(div,tl.firstChild);input.value='';showPTab('historial',document.querySelectorAll('#ps-exp .ptab')[2]);}
+function pGenerarContrato(){pShowScreen('ps-contrato-preview');showPToast('✓ Contrato generado con hash SHA-256');}
+function pEnviarFirma(){showPToast('📨 Enviado para firmar');setTimeout(()=>pShowScreen('ps-exp'),1200);}
+function showPToast(msg){const t=document.getElementById('ptoast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+function setCTab(el){document.querySelectorAll('#ps-contrato > div:nth-child(2) > div > div').forEach(t=>{t.style.background='var(--s3)';t.style.color='var(--muted)';t.style.border='1px solid var(--border2)';});el.style.background='var(--accent2)';el.style.color='#fff';el.style.border='none';}
+
+// ── GLOBAL TOAST ──
+function gToast(msg){document.querySelectorAll('.gtoast').forEach(t=>t.remove());const t=document.createElement('div');t.className='gtoast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(()=>t.remove(),300)},2200);}
+</script>
+<script src="https://player.vimeo.com/api/player.js"></script>
+</body>
+</html>
